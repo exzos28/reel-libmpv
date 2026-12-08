@@ -18,7 +18,7 @@
 #                           # $CACHE/libmpv.2.dylib
 #
 # Needs Xcode's command line tools, git, python3 and pkg-config; meson, ninja and nasm (FFmpeg's
-# x86_64 assembly) are installed into the cache.
+# x86_64 assembly) are installed into the work directory.
 set -euo pipefail
 
 TAG="1.1.0-n9.0.2"
@@ -36,7 +36,10 @@ NASM_SHA="1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148"
 MIN_MACOS="14.0"
 CACHE="${REEL_LIBMPV_CACHE:-$HOME/Library/Caches/reel/libmpv-$TAG}"
 OUT="$CACHE/libmpv.2.dylib"
-W="$CACHE/macos"
+# The sources, tools and builds: outside the home directory, as the library keeps some of their
+# paths (mpv's configure options name the cross file; asserts name source files). The build fails
+# if the library carries the home directory or the user's name.
+W="${REEL_LIBMPV_WORK:-/tmp/reel-libmpv-macos}"
 
 # MPVKit's libraries that are linked in.
 USE=(Libass Libfreetype Libfribidi Libharfbuzz Libunibreak Libuchardet lcms2 Libdovi Libdav1d)
@@ -257,6 +260,11 @@ build() {
     link "$arch"
   done
   lipo -create "$W/build/arm64/libmpv.2.dylib" "$W/build/x86_64/libmpv.2.dylib" -output "$OUT"
+  if strings -a "$OUT" | grep -q -F -e "$HOME" -e "$(id -un)"; then
+    echo "$OUT carries the home directory or the user's name (strings -a | grep)" >&2
+    rm -f "$OUT"
+    exit 1
+  fi
   codesign --force --sign - "$OUT"
   echo "$OUT ($(du -h "$OUT" | cut -f1))"
 }
