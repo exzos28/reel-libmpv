@@ -31,7 +31,7 @@ Linux (built with [mpv-build](https://github.com/mpv-player/mpv-build) at `94430
 
 Windows: not built here. [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild) release `2026-11-17-f92afa75cd`, its LGPL archives (`mpv-dev-lgpl-*.7z`: mpv-winbuild-cmake with `compile-lgpl-libmpv.patch`, which drops `--enable-gpl` and the GPL libraries from FFmpeg and builds mpv with `-Dgpl=false`; mpv git f92afa75cd). `windows/fetch.sh` takes their `libmpv-2.dll` and checks it was built with `-Dgpl=false`. Its sources and build are that project's.
 
-macOS: [MPVKit](https://github.com/mpvkit/MPVKit) `1.1.0-n9.0.2`, its LGPL product ("MPVKit", not "MPVKit-GPL"), linked into one dylib.
+macOS (built with `macos/build.sh`): mpv v0.42.0-93-g3d73d07e6c, the same as Android's (`-Dgpl=false`; OpenGL render API, CoreAudio and AVFoundation audio; no Vulkan or Lua), FFmpeg n9.0.2 (without `--enable-gpl`, `--enable-version3`; VideoToolbox, AudioToolbox, dav1d, libxml2, Secure Transport) and libplacebo v7.387.0, built from source; libass 0.17.5, FreeType, FriBidi, HarfBuzz, libunibreak, uchardet, lcms2, libdovi and dav1d are the static libraries of [MPVKit](https://github.com/mpvkit/MPVKit) `1.1.0-n9.0.2`'s LGPL product ("MPVKit", not "MPVKit-GPL"). Linked into one dylib that exports only `mpv_*`.
 
 iOS and iPadOS: the same MPVKit release's iOS slices, linked into one dynamic framework per slice (it draws through MoltenVK's Vulkan into a CAMetalLayer, decodes with VideoToolbox).
 
@@ -58,7 +58,7 @@ linux/build.sh image arm64 && linux/build.sh build arm64
 linux/build.sh image amd64 && linux/build.sh build amd64
 ```
 
-macOS (downloads MPVKit's XCFrameworks, about 200 MB, and links them):
+macOS (downloads the sources and MPVKit's XCFrameworks it uses; builds FFmpeg, libplacebo and mpv for arm64 and x86_64 with meson, ninja and nasm it installs into its cache, about 3.5 minutes):
 
 ```
 macos/build.sh build
@@ -76,4 +76,4 @@ Windows (downloads zhongfly's LGPL build and checks it):
 windows/fetch.sh
 ```
 
-Then `./package.sh` makes the release's files in `dist/`.
+Then `./package.sh` makes the release's files in `dist/`. A release that rebuilds only some platforms: `./package.sh --from <previous release> <platform>...` (`android`, `linux`, `windows`, `macos`, `apple`) packs those from the builds here and takes the other files unchanged from that release.
